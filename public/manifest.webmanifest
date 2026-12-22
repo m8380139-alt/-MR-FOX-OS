@@ -1,0 +1,12 @@
+{
+  "name": "MR FOX OS",
+  "short_name": "MR FOX",
+  "description": "A personal web desktop experience",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090a0d",
+  "theme_color": "#090a0d",
+  "orientation": "any",
+  "icons": []
+}
