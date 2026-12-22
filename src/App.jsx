@@ -44,10 +44,17 @@ function App() {
     const t=setInterval(()=>setClock(new Date()),1000);
     const r=()=>setMobile(window.innerWidth<700);
     window.addEventListener('resize',r);
+    return ()=>{clearInterval(t);window.removeEventListener('resize',r)};
+  },[]);
+
+  // Restart the boot animation every time the user powers the desktop back on.
+  useEffect(()=>{
+    if(!boot)return;
+    setBootPct(0);
     const bootTimer=setInterval(()=>setBootPct(p=>Math.min(100,p+4)),95);
     const done=setTimeout(()=>setBoot(false),2700);
-    return ()=>{clearInterval(t);clearInterval(bootTimer);clearTimeout(done);window.removeEventListener('resize',r)};
-  },[]);
+    return ()=>{clearInterval(bootTimer);clearTimeout(done)};
+  },[boot]);
 
   const launch=(id)=>{
     setOpenWindows(prev=>prev.includes(id)?prev:[...prev,id]);
@@ -126,7 +133,7 @@ function FilesApp(){
   const [files,setFiles]=useState([]);
   const [folder,setFolder]=useState('Home');
   const add=e=>setFiles(p=>[...p,...Array.from(e.target.files||[])]);
-  const downloadText=()=>{const blob=new Blob(['Welcome to MR FOX OS.\\nYour personal workspace.'],{type:'text/plain'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='welcome-mr-fox.txt';a.click();URL.revokeObjectURL(url)};
+  const downloadText=()=>{const blob=new Blob(['Welcome to MR FOX OS.\\nYour personal workspace.'],{type:'text/plain'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='welcome-mr-fox.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)};
   return <div className="files-layout"><aside className="files-side"><b>QUICK ACCESS</b>{['Home','Recent','Documents','Downloads','Pictures','Music'].map(x=><button className={folder===x?'side-selected':''} onClick={()=>setFolder(x)} key={x}><Folder size={15}/>{x}</button>)}</aside><div className="files-main"><div className="files-toolbar"><span>⌂　 /　{folder}</span><label className="small-action"><Upload size={14}/> Add files<input type="file" multiple hidden onChange={add}/></label></div><div className="files-welcome"><FolderOpen size={35}/><h3>{folder}</h3><p>Choose files from your device to add them to this session.</p><div className="file-actions"><label className="primary-action">Browse device<input type="file" multiple hidden onChange={add}/></label><button className="secondary-action" onClick={downloadText}><Download size={15}/> Create sample file</button></div></div>{files.length>0&&<div className="file-list">{files.map((f,i)=><div key={i}><File size={16}/><span>{f.name}</span><small>{(f.size/1024).toFixed(1)} KB</small></div>)}</div>}</div></div>;
 }
 function SettingsApp({accent,setAccent,wallpaper,setWallpaper}){
@@ -146,6 +153,7 @@ function TerminalApp(){
 }
 function MusicApp(){
  const [audio,setAudio]=useState(null);const [playing,setPlaying]=useState(false);
+ useEffect(()=>()=>{if(audio?.url)URL.revokeObjectURL(audio.url)},[audio?.url]);
  return <div className="music-page"><div className="music-art"><AudioLines size={56}/><span>MR FOX AUDIO</span></div><h2>{audio?.name||'Your music space'}</h2><p>{audio?'Local audio file selected':'Choose an audio file from your device to play it here.'}</p><label className="primary-action"><Upload size={15}/> Choose audio<input type="file" accept="audio/*" hidden onChange={e=>{const f=e.target.files?.[0];if(f){setAudio({name:f.name,url:URL.createObjectURL(f)});setPlaying(false)}}}/></label>{audio&&<><audio src={audio.url} controls autoPlay onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)}/><small>{playing?'NOW PLAYING':'READY'}</small></>}</div>;
 }
 function MonitorApp(){
